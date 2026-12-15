@@ -22,7 +22,7 @@ addEventListener('resize', resize); resize();
 const SAVE_KEY = 'mochi-adventure-save-v1';
 const defUpg = () => ({ hp: 0, atk: 0, cd: 0, magnet: 0, coin: 0 });
 // 업그레이드는 세계마다 따로 저장 (0~4: 세계, 5: 별빛 달리기)
-const defSave = () => ({ cleared: 0, coins: 0, upgW: [0, 1, 2, 3, 4, 5].map(defUpg), level: 1, xp: 0, endlessBest: 0, seen: {}, mute: false, ending: false, iapTokens: [] });
+const defSave = () => ({ cleared: 0, coins: 0, upgW: [0, 1, 2, 3, 4, 5].map(defUpg), level: 1, xp: 0, endlessBest: 0, seen: {}, mute: false, ending: false, iapTokens: [], lang: null });
 function loadSave() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY));
@@ -37,6 +37,7 @@ function loadSave() {
   return defSave();
 }
 let save = loadSave();
+if (window.I18N) I18N.set(save.lang || I18N.guess());
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
 let upgSlot = 0;                               // 지금 적용되는 업그레이드 칸 (세계 번호, 5 = 별빛 달리기)
@@ -137,8 +138,15 @@ addEventListener('pointerup', () => { if (holdRelease) { holdRelease(false); hol
 addEventListener('pointercancel', () => { if (holdRelease) { holdRelease(false); holdRelease = null; } });
 
 /* ---------------- 그리기 도우미 ---------------- */
-function font(sz, w = 700) { ctx.font = `${w} ${sz}px "Jua","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif`; }
+const tr = s => (window.I18N ? I18N.tr(s) : s);   // 화면에 그릴 글자를 지금 언어로 바꾸기
+function font(sz, w = 700) { ctx.font = `${w} ${sz}px ${window.I18N ? I18N.font() : '"Jua","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif'}`; }
 function txt(s, x, y, size, col = OL, align = 'center', stroke = null) {
+  const t = tr(s);
+  if (t !== s) {   // 번역한 글자가 원래(한국어)보다 길면 자리에 맞게 조금 작게
+    font(size); const w0 = ctx.measureText(s).width * 1.12 + 6, w1 = ctx.measureText(t).width;
+    if (w1 > w0) size = Math.max(size * 0.62, size * w0 / w1);
+    s = t;
+  }
   font(size); ctx.textAlign = align; ctx.textBaseline = 'middle';
   if (stroke) { ctx.lineWidth = Math.max(4, size / 4.5); ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
   ctx.fillStyle = col; ctx.fillText(s, x, y);
@@ -815,7 +823,7 @@ function startGame() {
 function playStory(id, after) { scene = 'story'; sceneT = 0; story = { id, lines: STORY[id], i: 0, typed: 0, after }; }
 function storyAdvance() {
   const L = story.lines[story.i];
-  if (story.typed < L[1].length) { story.typed = L[1].length; return; }
+  if (story.typed < tr(L[1]).length) { story.typed = tr(L[1]).length; return; }
   story.i++; story.typed = 0;
   if (story.i >= story.lines.length) storyEnd();
 }
@@ -1526,7 +1534,7 @@ function update(dt) {
     case 'title': if (pressed('Enter') || pressed('Space')) startGame(); break;
     case 'story':
       if (story) {
-        story.typed = Math.min(story.lines[story.i][1].length, story.typed + dt * 38);
+        story.typed = Math.min(tr(story.lines[story.i][1]).length, story.typed + dt * 38);
         if (pressed('Enter') || pressed('Space') || pressed('KeyZ')) storyAdvance();
         else if (pressed('Escape') && story) storyEnd();
       }
@@ -1646,6 +1654,7 @@ function drawTitle() {
   txt('스페이스 / Enter', 480, 336, 16, OL);
   btn(400, 360, 160, 46, '설명서', openHelp, { size: 20, color: '#c9b8ff' });
   muteBtn(900, 14);
+  if (window.I18N) btn(14, 488, 150, 38, '🌐 ' + I18N.NAMES[I18N.lang], () => { save.lang = I18N.next(); I18N.set(save.lang); persist(); SFX.click(); }, { size: 17, color: '#9fd3ff' });
   btn(800, 488, 146, 38, resetArm > 0 ? '한 번 더 누르면 초기화' : '데이터 초기화', () => {
     if (resetArm > 0) { save = defSave(); persist(); resetArm = 0; } else resetArm = 3;
   }, { size: resetArm > 0 ? 12 : 15, color: resetArm > 0 ? '#ff7a8a' : '#cbbfd2' });
@@ -1685,7 +1694,7 @@ function drawStory() {
   ctx.save();
   ctx.fillStyle = 'rgba(255,255,255,.95)'; rr(50, 380, 860, 140, 26); ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = OL; ctx.stroke();
   if (sp) {
-    font(22); const nw = ctx.measureText(sp).width + 40;
+    font(22); const nw = ctx.measureText(tr(sp)).width + 40;
     ctx.fillStyle = VILLAINS[sp] ? '#b9a8ff' : '#ff9ec4'; rr(80, 360, nw, 40, 20); ctx.fill(); ctx.stroke();
     txt(sp, 80 + nw / 2, 381, 22, '#fff', 'center', OL);
   }
@@ -1696,12 +1705,13 @@ function drawStory() {
     const show = ln.slice(0, Math.max(0, left)); left -= ln.length;
     txt(show, 85, 428 + i * 34, 24, OL, 'left');
   });
-  if (S.typed >= L[1].length && Math.floor(sceneT * 3) % 2) tri(870, 492, 890, 492, 880, 504, OL, false);
+  if (S.typed >= tr(L[1]).length && Math.floor(sceneT * 3) % 2) tri(870, 492, 890, 492, 880, 504, OL, false);
   ctx.restore();
   txt(`${S.i + 1} / ${S.lines.length}`, 860, 400, 14, '#a08f88');
   btn(820, 16, 124, 40, '건너뛰기 ▶▶', storyEnd, { size: 16, color: '#c9b8ff' });
 }
 function wrapText(str, maxW) {
+  str = tr(str);
   const out = []; let line = '';
   for (const ch of str) {
     const t = line + ch;
