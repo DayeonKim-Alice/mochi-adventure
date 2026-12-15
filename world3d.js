@@ -208,7 +208,7 @@ window.W3 = (function () {
 
   /* ---------- 월드 분위기 ---------- */
   const PAL = [
-    { lane: '#ffb3d1', lip: '#ffffff', side: '#ec93b8', terrain: '#a8dc8f', cliff: '#8f6f88' },
+    { lane: '#ffc93a', lip: '#fff3c4', side: '#eeb13a', terrain: '#a8dc8f', cliff: '#8f6f88', platBody: '#eeb13a', platTop: '#ffd65c' },  // 노란 길: 분홍 공격과 구별
     { lane: '#ffffff', lip: '#ffffff', side: '#bccbef', terrain: '#f4f8ff', cliff: '#aebde6' },
     { lane: '#b3acd8', lip: '#e8e4ff', side: '#857eb8', terrain: '#9a93c6', cliff: '#4a427a' },
     { lane: '#8f7fd8', lip: '#ffd6f0', side: '#5f52a3', terrain: '#6a5db3', cliff: '#2e2766' },
@@ -473,15 +473,16 @@ window.W3 = (function () {
         g.userData.rock = rk; break;
       }
       case 'gate': {
-        for (const z of [-1.4, 1.4]) { cyl(g, M('#5f52a3', { metalness: 0.4 }), 0.33, 0, z, 0.12, 2.1); sph(g, glow('#ff4f7a', 1), 0.33, 2.15, z, 0.16, false); }
-        g.userData.beam = put(g, G.box, M('#ff4f7a', { emissive: '#ff4f7a', emissiveIntensity: 1.8, transparent: true, opacity: 0.85 }), 0.33, 0, 0, 0.5, 0.42, 2.8, false);
+        for (const z of [-1.4, 1.4]) { cyl(g, M('#5f52a3', { metalness: 0.4 }), 0.33, 0, z, 0.12, 2.1); sph(g, glow('#3a9bff', 1), 0.33, 2.15, z, 0.16, false); }
+        g.userData.beam = put(g, G.box, M('#3a9bff', { emissive: '#3a9bff', emissiveIntensity: 1.8, transparent: true, opacity: 0.85 }), 0.33, 0, 0, 0.5, 0.42, 2.8, false);
         break;
       }
       case 'heal': put(g, G.heart, M('#ff6b8b', { emissive: '#ff3060', emissiveIntensity: 0.35, roughness: 0.3 }), 0, 0, 0, 1.2, 1.2, 1.2, true); break;
       case 'plat': {
         const w = e.w / U;
-        box(g, M(Wd.near), w / 2, -0.55, 0, w, 0.55, 2.4); box(g, M(Wd.top), w / 2, -0.06, 0, w + 0.1, 0.14, 2.5);
-        for (let x = 0.3; x < w; x += 0.6) sph(g, M(Wd.top), x, -0.1, 1.2, 0.2, false);
+        const pb = PAL[wi].platBody || Wd.near, pt = PAL[wi].platTop || Wd.top;
+        box(g, M(pb), w / 2, -0.55, 0, w, 0.55, 2.4); box(g, M(pt), w / 2, -0.06, 0, w + 0.1, 0.14, 2.5);
+        for (let x = 0.3; x < w; x += 0.6) sph(g, M(pt), x, -0.1, 1.2, 0.2, false);
         break;
       }
       case 'goal': {
@@ -537,9 +538,9 @@ window.W3 = (function () {
       if (!o) {
         o = new T.Group();
         if (b.k === 'beam') {
-          o.userData.warn = box(o, M('#ff4f7a', { transparent: true, opacity: 0.6, emissive: '#ff4f7a', emissiveIntensity: 1 }), 0, -0.04, 0, 1, 0.08, 0.08, false);
+          o.userData.warn = box(o, M('#3a9bff', { transparent: true, opacity: 0.6, emissive: '#3a9bff', emissiveIntensity: 1 }), 0, -0.04, 0, 1, 0.08, 0.08, false);
           o.userData.core = box(o, glow('#ffffff', 2), 0, -0.13, 0, 1, 0.26, 0.26, false);
-          o.userData.halo = box(o, M(col, { transparent: true, opacity: 0.55, emissive: col, emissiveIntensity: 1.6, depthWrite: false }), 0, -0.3, 0, 1, 0.6, 0.6, false);
+          o.userData.halo = box(o, M('#3a9bff', { transparent: true, opacity: 0.8, emissive: '#3a9bff', emissiveIntensity: 1.6, depthWrite: false }), 0, -0.3, 0, 1, 0.6, 0.6, false);
         } else if (b.k === 'high') {
           const c = put(o, G.cyl, glow(col, 0.8), -0.4, 0, 0, 0.6, 0.8, 0.6, true); c.rotation.z = Math.PI / 2; c.position.set(0.4, 0, 0);
           sph(o, glow(col, 0.8), -0.4, 0, 0, 0.3); sph(o, glow(col, 0.8), 0.4, 0, 0, 0.3); sph(o, '#2a1830', -0.45, 0.08, 0.26, 0.06, false);

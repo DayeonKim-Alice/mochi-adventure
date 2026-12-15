@@ -20,22 +20,33 @@ addEventListener('resize', resize); resize();
 
 /* ---------------- 저장 ---------------- */
 const SAVE_KEY = 'mochi-adventure-save-v1';
-const defSave = () => ({ cleared: 0, coins: 0, upg: { hp: 0, atk: 0, cd: 0, magnet: 0, coin: 0 }, level: 1, xp: 0, endlessBest: 0, seen: {}, mute: false, ending: false, iapTokens: [] });
+const defUpg = () => ({ hp: 0, atk: 0, cd: 0, magnet: 0, coin: 0 });
+// 업그레이드는 세계마다 따로 저장 (0~4: 세계, 5: 별빛 달리기)
+const defSave = () => ({ cleared: 0, coins: 0, upgW: [0, 1, 2, 3, 4, 5].map(defUpg), level: 1, xp: 0, endlessBest: 0, seen: {}, mute: false, ending: false, iapTokens: [] });
 function loadSave() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (s) { const d = defSave(); return Object.assign(d, s, { upg: Object.assign(d.upg, s.upg || {}), seen: Object.assign({}, s.seen || {}) }); }
+    if (s) {
+      const d = defSave(), upgW = d.upgW.map((u, i) => Object.assign(u, (s.upgW && s.upgW[i]) || {}));
+      // 예전 저장(모든 세계 공통 업그레이드) → 지금 진행 중인 세계로 옮기기
+      if (s.upg && !s.upgW) Object.assign(upgW[Math.min(4, Math.floor((s.cleared || 0) / 3))], s.upg);
+      delete s.upg;
+      return Object.assign(d, s, { upgW, seen: Object.assign({}, s.seen || {}) });
+    }
   } catch (e) {}
   return defSave();
 }
 let save = loadSave();
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
-const maxHp = () => 3 + save.upg.hp;
-const atkPow = () => 1 + 0.5 * save.upg.atk + 0.15 * (save.level - 1);
-const cdMul = () => 1 - 0.06 * save.upg.cd;
-const magnetR = () => 50 + save.upg.magnet * 45;
-const coinMul = () => 1 + 0.2 * save.upg.coin;
+let upgSlot = 0;                               // 지금 적용되는 업그레이드 칸 (세계 번호, 5 = 별빛 달리기)
+const curUpg = () => save.upgW[upgSlot];
+const upgSlotName = i => i === 5 ? '별빛 달리기' : WORLDS[i].name;
+const maxHp = () => 3 + curUpg().hp;
+const atkPow = () => 1 + 0.5 * curUpg().atk + 0.15 * (save.level - 1);
+const cdMul = () => 1 - 0.06 * curUpg().cd;
+const magnetR = () => 50 + curUpg().magnet * 45;
+const coinMul = () => 1 + 0.2 * curUpg().coin;
 const needXp = l => 60 + l * 40;
 function addXp(x) { save.xp += x; while (save.xp >= needXp(save.level)) { save.xp -= needXp(save.level); save.level++; } }
 
@@ -472,7 +483,7 @@ function drawSlime(x, y, col, t, s = 1) {
 
 /* ---------------- 세계 ---------------- */
 const WORLDS = [
-  { name: '몽글몽글 마을', sky: ['#ffcfe4', '#fff6fb'], far: '#ffdcec', near: '#ffc2da', ground: '#f7a8c8', top: '#fff2f8', tile: '#ec8fb6', slime: '#b8f06a', spike: '#ff6f9e', deco: 'house', light: 'sun', bossName: '정찰 로봇 삐삐', bossHp: 70, shot: '#ff8fbf' },
+  { name: '몽글몽글 마을', sky: ['#ffcfe4', '#fff6fb'], far: '#ffdcec', near: '#ffc2da', ground: '#ffd96a', top: '#fff6d0', tile: '#e8b84a', slime: '#b8f06a', spike: '#ff6f9e', deco: 'house', light: 'sun', bossName: '정찰 로봇 삐삐', bossHp: 70, shot: '#ff8fbf' },
   { name: '무지개 하늘', sky: ['#bfe3ff', '#fff4fb'], far: '#ffffff', near: '#e6f1ff', ground: '#dfe9ff', top: '#ffffff', tile: '#bccbef', slime: '#ffb3d1', spike: '#ff8fb8', deco: 'cloud', light: 'rainbow', bossName: '꼬마 UFO 뿅뿅', bossHp: 130, shot: '#ffd66b' },
   { name: '달나라', sky: ['#2e2a52', '#6b62a0'], far: '#8a83b8', near: '#b7b2d6', ground: '#d9d6ea', top: '#f4f2ff', tile: '#b3aed0', slime: '#9fe6c8', spike: '#ffd66b', deco: 'moon', light: 'earth', stars: true, bossName: '우주 해파리 몽실', bossHp: 200, shot: '#9fe6c8' },
   { name: '별사탕 은하', sky: ['#1f1b3d', '#4b3f7f'], far: '#3b3270', near: '#55489a', ground: '#7a6bbf', top: '#ffd6f0', tile: '#5f52a3', slime: '#ff9ccf', spike: '#ffe066', deco: 'planet', light: 'none', stars: true, bossName: '운석 골렘 쿵쿵', bossHp: 280, shot: '#c9b8ff' },
@@ -842,7 +853,7 @@ const TIPS = {
   popper: '땅이 들썩들썩! 밑에서 적이 튀어나와요!',
   flyer: '박쥐별이 날아와요! 낮게 오면 슬라이드, 높게 오면 점프 금지!',
   hopper: '통통 슬라임! 뛰어오를 때 밑으로 지나가거나 밟아요!',
-  gate: '레이저 문! 빨간 줄 높이가 바뀌어요. 보고 점프·슬라이드!',
+  gate: '레이저 문! 파란 줄 높이가 바뀌어요. 보고 점프·슬라이드!',
   turret: '포탑이 총알을 쏴요! 밟거나 Q로 부숴요!',
   roller: '굴러오는 바위! 점프로 넘어요!',
 };
@@ -881,6 +892,7 @@ function rng32(seed) {
 }
 function newRun(mode, idx = 0) {
   const w = Math.floor(idx / 3), s = idx % 3;
+  upgSlot = mode === 'endless' ? 5 : w;
   return {
     mode, idx, world: mode === 'stage' ? w : 0, isBoss: mode === 'stage' && s === 2,
     cam: 0, speed: mode === 'stage' ? 400 + w * 35 + s * 15 : 380, length: 5200 + w * 700 + s * 500,
@@ -1156,7 +1168,12 @@ function bossShot(R, B, k, lvl) {
     case 'wave': R.bshots.push({ k, x: bx, y: GROUND - 70, by: GROUND - 70, ph: Math.random() * 6, r: 14, vx: -rel * 0.7, rot: 0 }); break;
     case 'homing': R.bshots.push({ k, x: bx, y: B.y, r: 15, vx: -rel * 0.65, rot: 0 }); break;
     case 'split': R.bshots.push({ k, x: bx, y: GROUND - 95, r: 22, vx: -rel * 0.85, rot: 0, lvl }); break;
-    case 'beamL': case 'beamH': R.bshots.push({ k: 'beam', y: k === 'beamL' ? GROUND - 18 : GROUND - 48, warn: Math.max(0.5, 0.9 - lvl * 0.06), act: 0.35, x: 0, vx: 0, r: 9, rot: 0 }); break;
+    case 'beamL': case 'beamH': {
+      const warn = Math.max(0.5, 0.9 - lvl * 0.06), act = 0.35;
+      R.bshots.push({ k: 'beam', y: k === 'beamL' ? GROUND - 18 : GROUND - 48, warn, act, x: 0, vx: 0, r: 9, rot: 0 });
+      B.rest = warn + act + 1.0;   // 레이저가 끝난 뒤 1초 동안은 아무 공격도 하지 않기
+      break;
+    }
     case 'drop': spawnDrop(R, 120 + Math.random() * 320); break;
     case 'bolt': spawnBolt(R); break;
     case 'minion': R.ents.push({ type: 'slime', x: R.cam + W + 30, sp: 60 + lvl * 10, t: 0 }); break;
@@ -1405,12 +1422,13 @@ function updatePlay(dt) {
     } else {
       const lvl = R.mode === 'endless' ? B.endlessLvl : B.wi + 1;
       const frenzy = B.hp < B.maxHp * 0.25 && lvl >= 3;
-      for (const q of B.q) { q.d -= dt; if (q.d <= 0) { q.done = true; bossShot(R, B, q.k, lvl); } }
+      if (B.rest > 0) B.rest -= dt;   // 레이저 뒤 쉬는 시간
+      else for (const q of B.q) { if (B.rest > 0) break; q.d -= dt; if (q.d <= 0) { q.done = true; bossShot(R, B, q.k, lvl); } }
       B.q = B.q.filter(q => !q.done);
       B.atkT -= dt;
       if (ph2 && !B.enragedSaid) { B.enragedSaid = true; R.shake = 0.5; SFX.boss(); R.banner = { sp: '별이', text: '2페이즈! 새로운 공격이 나와요!', t: 2.2 }; }
       if (frenzy && !B.frenzySaid) { B.frenzySaid = true; R.shake = 0.6; SFX.boss(); R.banner = { sp: '블루', text: '최후의 발악! 공격이 쉴 틈 없이 와요!', t: 2.2 }; }
-      if (B.atkT <= 0 && B.sx < 800 && B.q.length === 0) {
+      if (B.atkT <= 0 && B.sx < 800 && B.q.length === 0 && !(B.rest > 0)) {
         const extra = bossAttack(R, B, lvl);
         B.atkT = Math.max(0.7, 2.0 - lvl * 0.2) * (ph2 ? 0.75 : 1) * (frenzy ? 0.8 : 1) * (0.75 + Math.random() * 0.5) + extra * 0.8;
       }
@@ -1518,7 +1536,7 @@ function update(dt) {
       if (pressed('ArrowRight')) { mapSel = Math.min(maxSel, mapSel + 1); mapWorld = Math.floor(mapSel / 3); SFX.click(); }
       if (pressed('ArrowLeft')) { mapSel = Math.max(0, mapSel - 1); mapWorld = Math.floor(mapSel / 3); SFX.click(); }
       if (pressed('Enter') || pressed('Space')) goStage(mapSel);
-      if (pressed('KeyU')) { scene = 'shop'; }
+      if (pressed('KeyU')) { upgSlot = mapWorld; scene = 'shop'; }
       break;
     }
     case 'play':
@@ -1554,7 +1572,7 @@ const HELP = [
     ['돌', '#b9a48f', '굴러오는 바위 (3-2, 4-2)', '마주 굴러와요. 점프로 넘거나 Q!'],
     ['▲', '#ff7a8a', '가시 · 떨어진 돌', '점프로 넘어요. 낙하물은 땅에 박혀 가시가 돼요.'],
     ['막', '#ff9ec4', '막대 사탕', '위에서 내려와요. 슬라이드로 통과!'],
-    ['레', '#ff4f7a', '레이저 문 (4-1, 5-2)', '빨간 줄 높이가 바뀌어요. 아래면 점프, 위면 슬라이드.'],
+    ['레', '#3a9bff', '레이저 문 (4-1, 5-2)', '파란 줄 높이가 바뀌어요. 아래면 점프, 위면 슬라이드.'],
     ['판', '#a9c8ff', '움직이는 발판 (2-1)', '위아래로 움직여요. 밑은 구멍이니 타이밍 맞춰 착지!'],
   ] },
   { tab: '코스 이벤트', rows: [
@@ -1748,7 +1766,7 @@ function drawMap() {
   if (wi < 4) btn(892, 210, 54, 70, '▶', () => { mapWorld++; mapSel = Math.min(save.cleared, mapWorld * 3 + 2, 14); if (mapSel < mapWorld * 3) mapSel = mapWorld * 3; }, { size: 26, color: '#c9b8ff', disabled: save.cleared < (wi + 1) * 3 });
   // 하단
   ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.88)'; rr(14, 454, 932, 74, 26); ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = OL; ctx.stroke(); ctx.restore();
-  btn(30, 466, 150, 50, '상점', () => { scene = 'shop'; sceneT = 0; }, { size: 22, color: '#ffc66b' });
+  btn(30, 466, 150, 50, '상점', () => { upgSlot = mapWorld; scene = 'shop'; sceneT = 0; }, { size: 22, color: '#ffc66b' });
   btn(194, 466, 190, 50, save.cleared >= 3 ? '무한 모드' : '무한 모드 🔒', startEndless, { size: 22, color: '#9fd3ff', disabled: save.cleared < 3 });
   btn(398, 466, 130, 50, '설명서', openHelp, { size: 20, color: '#c9b8ff' });
   const selInWorld = Math.floor(mapSel / 3) === wi;
@@ -1845,8 +1863,9 @@ function drawShop() {
   btn(560, 90, 140, 38, '업그레이드', () => { shopTab = 0; SFX.click(); }, { size: 17, color: shopTab === 0 ? '#ff9ec4' : '#d9cfe8' });
   btn(712, 90, 150, 38, '별사탕 충전', () => { shopTab = 1; SFX.click(); }, { size: 17, color: shopTab === 1 ? '#ffc66b' : '#d9cfe8' });
   if (shopTab === 1) { drawChargeTab(); btn(380, 462, 200, 44, '돌아가기', () => goMap(mapSel), { size: 22, color: '#c9b8ff' }); return; }
+  txt(`${upgSlotName(upgSlot)} 전용 업그레이드 · 다른 세계에서는 따로 사야 해요`, 480, 141, 13, '#e0679a');
   UPG.forEach((u, i) => {
-    const y = 140 + i * 64, l = save.upg[u.k], c = upgCost(u, l), maxed = l >= u.max;
+    const y = 150 + i * 62, l = curUpg()[u.k], c = upgCost(u, l), maxed = l >= u.max;
     ctx.fillStyle = '#fff0f6'; rr(100, y, 760, 56, 18); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#e8c8d6'; ctx.stroke();
     if (u.icon === 'heart') drawHeart(134, y + 28, 13, '#ff6b8b');
     else if (u.icon === 'atk') drawHeart(134, y + 28, 13, '#ff9ec4');
@@ -1857,7 +1876,7 @@ function drawShop() {
     txt(u.desc(l) + (maxed ? '  (최대)' : '   →   ' + u.desc(l + 1)), 162, y + 41, 15, '#8a6f66', 'left');
     for (let k = 0; k < u.max; k++) { ctx.fillStyle = k < l ? '#ff9ec4' : '#eadde4'; rr(480 + k * 18, y + 22, 13, 13, 4); ctx.fill(); }
     btn(700, y + 8, 146, 40, maxed ? 'MAX' : '★ ' + c, () => {
-      if (save.coins >= c && !maxed) { save.coins -= c; save.upg[u.k]++; persist(); SFX.heal(); }
+      if (save.coins >= c && !maxed) { save.coins -= c; curUpg()[u.k]++; persist(); SFX.heal(); }
     }, { size: 19, disabled: maxed || save.coins < c, color: '#ffc66b' });
   });
   btn(380, 462, 200, 44, '돌아가기', () => goMap(mapSel), { size: 22, color: '#c9b8ff' });
@@ -1929,7 +1948,7 @@ function drawPlay() {
       }
       case 'slime': groundShadow(sx, GROUND, 22); drawSlime(sx, GROUND, Wd.slime, e.t); break;
       case 'popper': case 'hopper': case 'flyer': case 'turret': case 'roller': if (e.type !== 'popper' || e.st === 1) ell(sx, enemyY(e), 18, 18, Wd.slime); break;
-      case 'gate': ctx.fillStyle = '#ff4f7a'; ctx.fillRect(sx, e.low ? GROUND - 30 : GROUND - 64, 26, 24); break;
+      case 'gate': ctx.fillStyle = '#3a9bff'; ctx.fillRect(sx, e.low ? GROUND - 30 : GROUND - 64, 26, 24); break;
       case 'heal': drawHeart(sx, e.y + Math.sin(R.t * 4) * 5, 16, '#ff6b8b'); break;
       case 'goal': {
         ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = OL;
@@ -1957,13 +1976,13 @@ function drawPlay() {
       const x1 = B ? B.sx - 60 : W;
       ctx.save();
       if (b.warn > 0) {
-        ctx.globalAlpha = 0.5 + 0.5 * Math.sin(R.t * 30); ctx.setLineDash([14, 10]); ctx.lineWidth = 3; ctx.strokeStyle = '#ff4f7a';
+        ctx.globalAlpha = 0.5 + 0.5 * Math.sin(R.t * 30); ctx.setLineDash([14, 10]); ctx.lineWidth = 3; ctx.strokeStyle = '#3a9bff';
         ctx.beginPath(); ctx.moveTo(0, b.y); ctx.lineTo(x1, b.y); ctx.stroke(); ctx.setLineDash([]);
-        txt('!', PX + 80, b.y - 22, 26, '#ff4f7a', 'center', '#fff');
+        txt('!', PX + 80, b.y - 22, 26, '#3a9bff', 'center', '#fff');
       } else {
-        ctx.globalCompositeOperation = 'lighter'; ctx.shadowColor = col; ctx.shadowBlur = 30;
+        ctx.globalCompositeOperation = 'lighter'; ctx.shadowColor = '#3a9bff'; ctx.shadowBlur = 30;
         const lg2 = ctx.createLinearGradient(0, b.y - 14, 0, b.y + 14); lg2.addColorStop(0, 'rgba(0,0,0,0)'); lg2.addColorStop(0.5, '#ffffff'); lg2.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = col; ctx.fillRect(0, b.y - 12, x1, 24); ctx.fillStyle = lg2; ctx.fillRect(0, b.y - 14, x1, 28);
+        ctx.fillStyle = '#3a9bff'; ctx.fillRect(0, b.y - 12, x1, 24); ctx.fillStyle = lg2; ctx.fillRect(0, b.y - 14, x1, 28);
       }
       ctx.restore(); continue;
     }
@@ -2088,7 +2107,7 @@ function drawResult() {
   if (sceneT < 0.3) return;
   const toMap = () => goMap(r.mode === 'stage' ? (r.firstClear ? Math.min(save.cleared, 14) : r.idx) : undefined);
   btn(266, 396, 130, 52, '지도', toMap, { size: 22, color: '#c9b8ff' });
-  btn(410, 396, 130, 52, '상점', () => { if (r.mode === 'stage') mapSel = r.firstClear ? Math.min(save.cleared, 14) : r.idx; mapWorld = Math.floor(mapSel / 3); scene = 'shop'; }, { size: 22, color: '#ffc66b' });
+  btn(410, 396, 130, 52, '상점', () => { if (r.mode === 'stage') mapSel = r.firstClear ? Math.min(save.cleared, 14) : r.idx; mapWorld = Math.floor(mapSel / 3); upgSlot = r.mode === 'endless' ? 5 : mapWorld; scene = 'shop'; }, { size: 22, color: '#ffc66b' });
   const primary = r.mode === 'endless' ? '다시 달리기' : (r.win && r.idx < 14 ? '다음 ▶' : (r.win ? '완료' : '다시하기'));
   btn(554, 396, 140, 52, primary, resultPrimary, { size: 22 });
 }
