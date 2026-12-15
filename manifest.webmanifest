@@ -1,0 +1,20 @@
+{
+  "name": "모찌의 우주 대모험",
+  "short_name": "모찌 대모험",
+  "description": "외계행성에 끌려간 부모님을 구하러, 모찌와 블루·별이가 다섯 세계를 달리는 고난도 러너 액션 게임",
+  "lang": "ko",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#ffe4f0",
+  "theme_color": "#ffb3d1",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

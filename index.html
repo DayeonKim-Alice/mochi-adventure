@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>모찌의 우주 대모험</title>
+<meta name="claude:search" content="A cute pastel side-scrolling runner game in Korean. A white puppy named Mochi runs with friends Blue and Byeoli across five worlds to chase an alien planet, jumping, sliding and using QWER skills in hard boss fights. Includes a story mode with world map, upgrades shop and an endless mode with tier ranks. Similar to auto-runner platformers.">
+
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffb3d1">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  html,body{margin:0;height:100%;background:#2b2233;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block;position:absolute;left:0;top:0}
+  #gl{z-index:0} #game{z-index:1}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="game"></canvas>
+<script src="lib/three.min.js"></script>
+<script src="world3d.js"></script>
+<script src="game.js"></script>
+<script>
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    try { navigator.serviceWorker.register('sw.js').catch(function(){}); } catch (e) {}
+  }
+</script>
+</body>
+</html>
