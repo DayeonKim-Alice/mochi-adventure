@@ -1797,7 +1797,7 @@ const IAP_ITEMS = [
   { id: 'starcandy_4000', amount: 4000, label: '별사탕 한 상자', tag: '+60% 보너스' },
 ];
 const IAP_METHOD = 'https://store.microsoft.com/billing';
-const iap = { svc: null, ready: false, details: {}, busy: false };
+const iap = { svc: null, ready: false, details: {}, busy: false, err: '', loading: false, lastTry: 0 };
 let shopTab = 0, toast = null;
 function showToast(text) { toast = { text, until: performance.now() + 3200 }; }
 function drawToast() {
@@ -1805,18 +1805,41 @@ function drawToast() {
   ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.95)'; rr(260, 486, 440, 40, 20); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = OL; ctx.stroke(); ctx.restore();
   txt(toast.text, 480, 507, 17, OL);
 }
+// 왜 결제를 못 여는지 iap.err 에 남겨요 (충전 탭 아래에 작게 보여줘요)
 async function iapInit() {
-  if (!('getDigitalGoodsService' in window)) return;
+  if (iap.ready || iap.loading) return;
+  iap.loading = true; iap.lastTry = performance.now();
   try {
-    iap.svc = await window.getDigitalGoodsService(IAP_METHOD);
-    if (!iap.svc) return;
-    const det = await iap.svc.getDetails(IAP_ITEMS.map(i => i.id));
-    for (const d of det) iap.details[d.itemId] = d;
-    iap.ready = true;
+    if (!('getDigitalGoodsService' in window)) {
+      const ua = navigator.userAgent, m = ua.match(/Edg\/(\d+)/);
+      const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches;
+      iap.err = !standalone ? 'no-app' : (m && +m[1] < 134 ? 'old-edge:' + m[1] : 'no-api' + (m ? ':' + m[1] : ''));
+      return;
+    }
+    let svc = null;
+    try { svc = await window.getDigitalGoodsService(IAP_METHOD); }
+    catch (e) { iap.err = 'svc-fail:' + ((e && (e.name || e.message)) || '?'); return; }
+    if (!svc) { iap.err = 'svc-null'; return; }
+    iap.svc = svc;
+    let det = [];
+    try { det = await svc.getDetails(IAP_ITEMS.map(i => i.id)); }
+    catch (e) { iap.err = 'details-fail:' + ((e && (e.name || e.message)) || '?'); return; }
+    for (const d of det || []) iap.details[d.itemId] = d;
+    if (!det || !det.length) { iap.err = 'no-items'; return; }
+    iap.ready = true; iap.err = '';
     // 결제는 됐는데 지급 전에 앱이 꺼진 경우 → 다음 실행 때 지급
-    const owned = await iap.svc.listPurchases();
-    for (const p of owned) await iapGrant(p.itemId, p.purchaseToken);
-  } catch (e) { iap.svc = null; iap.ready = false; }
+    try { const owned = await svc.listPurchases(); for (const p of owned) await iapGrant(p.itemId, p.purchaseToken); } catch (e) {}
+  } catch (e) { iap.err = 'error:' + ((e && (e.name || e.message)) || '?'); }
+  finally { iap.loading = false; }
+}
+function iapReason() {
+  const e = iap.err || '';
+  if (e === 'no-app') return '브라우저에서는 살 수 없어요. Microsoft Store에서 설치한 앱으로 열어 주세요.';
+  if (e.startsWith('old-edge')) return 'Microsoft Edge가 오래됐어요 (버전 ' + e.split(':')[1] + '). Edge를 업데이트한 뒤 다시 켜 주세요.';
+  if (e.startsWith('no-api')) return 'Store 결제 기능을 찾지 못했어요. Edge를 최신으로 업데이트하고 다시 켜 주세요.';
+  if (e === 'no-items') return '상품 정보를 아직 받지 못했어요. 잠시 뒤 다시 열어 주세요.';
+  if (e) return 'Store 결제 연결에 실패했어요. 잠시 뒤 다시 열어 주세요.';
+  return 'Microsoft Store에서 설치한 앱에서만 구매할 수 있어요.';
 }
 async function iapGrant(itemId, token) {
   const it = IAP_ITEMS.find(i => i.id === itemId); if (!it || !token) return;
@@ -1856,7 +1879,9 @@ function drawChargeTab() {
     btn(x + 28, y + 192, 180, 46, iap.ready ? (iap.busy ? '결제 중…' : (price || '구매')) : '스토어 앱 전용', () => iapBuy(it),
       { size: iap.ready ? 20 : 16, color: '#ffc66b', disabled: !iap.ready || iap.busy });
   });
-  txt(iap.ready ? '결제는 Microsoft 계정으로 안전하게 진행돼요. 산 별사탕은 바로 들어와요.' : 'Microsoft Store에서 설치한 앱에서만 구매할 수 있어요. (지금은 미리보기)', 480, 420, 14, '#8a6f66');
+  if (!iap.ready && !iap.loading && performance.now() - iap.lastTry > 5000) iapInit();   // 충전 탭에 있으면 5초마다 다시 시도
+  txt(iap.ready ? '결제는 Microsoft 계정으로 안전하게 진행돼요. 산 별사탕은 바로 들어와요.' : (iap.loading ? 'Store에 연결하는 중…' : iapReason()), 480, 420, 14, '#8a6f66');
+  if (!iap.ready && iap.err) txt('(' + iap.err + ')', 860, 470, 11, '#b8a8a0');
   txt('뽑기(랜덤 아이템)는 없어요 · 별사탕은 게임 안에서만 쓸 수 있어요 · 보호자의 허락을 받고 구매하세요', 480, 442, 13, '#a08f88');
 }
 function drawShop() {

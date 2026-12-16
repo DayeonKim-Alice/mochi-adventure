@@ -54,7 +54,13 @@
     '구매': ['Buy', '购买', '買う'],
     '결제가 취소되었어요': ['Payment was cancelled', '支付已取消', '支払いがキャンセルされました'],
     '결제는 Microsoft 계정으로 안전하게 진행돼요. 산 별사탕은 바로 들어와요.': ['Payment is handled safely by your Microsoft account. Star Candy arrives right away.', '通过 Microsoft 账户安全支付。购买的星星糖会立即到账。', '支払いは Microsoft アカウントで安全に行われます。買ったこんぺいとうはすぐに届きます。'],
-    'Microsoft Store에서 설치한 앱에서만 구매할 수 있어요. (지금은 미리보기)': ['You can only buy in the app installed from the Microsoft Store. (Preview)', '只能在从 Microsoft Store 安装的应用中购买。（当前为预览）', 'Microsoft Store からインストールしたアプリでのみ購入できます。（いまはプレビュー）'],
+    'Microsoft Store에서 설치한 앱에서만 구매할 수 있어요.': ['You can only buy in the app installed from the Microsoft Store.', '只能在从 Microsoft Store 安装的应用中购买。', 'Microsoft Store からインストールしたアプリでのみ購入できます。'],
+    '브라우저에서는 살 수 없어요. Microsoft Store에서 설치한 앱으로 열어 주세요.': ["You can't buy in a browser. Please open the app installed from the Microsoft Store.", '浏览器中无法购买。请打开从 Microsoft Store 安装的应用。', 'ブラウザでは購入できません。Microsoft Store からインストールしたアプリで開いてください。'],
+    'Store 결제 기능을 찾지 못했어요. Edge를 최신으로 업데이트하고 다시 켜 주세요.': ["Couldn't find Store payments. Please update Edge to the latest version and restart.", '找不到 Store 支付功能。请将 Edge 更新到最新版本后重新打开。', 'Store の支払い機能が見つかりません。Edge を最新に更新してから開き直してください。'],
+    '상품 정보를 아직 받지 못했어요. 잠시 뒤 다시 열어 주세요.': ["Couldn't load the products yet. Please try again in a moment.", '暂时未能获取商品信息。请稍后再试。', '商品情報をまだ受け取れていません。少ししてからもう一度開いてください。'],
+    'Store 결제 연결에 실패했어요. 잠시 뒤 다시 열어 주세요.': ["Couldn't connect to Store payments. Please try again in a moment.", '连接 Store 支付失败。请稍后再试。', 'Store の支払いに接続できませんでした。少ししてからもう一度開いてください。'],
+    'Store에 연결하는 중…': ['Connecting to the Store…', '正在连接 Store…', 'Store に接続中…'],
+    'Microsoft Store에서 설치한 앱에서만 구매할 수 있어요. (지금은 미리보기)':['You can only buy in the app installed from the Microsoft Store. (Preview)', '只能在从 Microsoft Store 安装的应用中购买。（当前为预览）', 'Microsoft Store からインストールしたアプリでのみ購入できます。（いまはプレビュー）'],
     '뽑기(랜덤 아이템)는 없어요 · 별사탕은 게임 안에서만 쓸 수 있어요 · 보호자의 허락을 받고 구매하세요': ['No loot boxes · Star Candy can only be used in the game · Ask a parent before buying', '没有抽奖（随机道具）· 星星糖只能在游戏内使用 · 购买前请征得家长同意', 'ガチャ（ランダムアイテム）はありません · こんぺいとうはゲームの中だけで使えます · 買う前におうちの人に聞いてね'],
     '사용 완료': ['Used', '已使用', '使用済み'],
     '제품 ID': ['Product ID', '商品 ID', '商品 ID'],
@@ -294,6 +300,7 @@
 
   /* ---------- 숫자·이름이 끼어 있는 글자 ({}에 들어간 건 다시 번역해요) ---------- */
   const P = [
+    ['Microsoft Edge가 오래됐어요 (버전 {}). Edge를 업데이트한 뒤 다시 켜 주세요.', ['Microsoft Edge is too old (version {0}). Please update Edge and restart.', 'Microsoft Edge 版本过旧（版本 {0}）。请更新 Edge 后重新打开。', 'Microsoft Edge が古いです（バージョン {0}）。Edge を更新してから開き直してください。']],
     ['하트 {}개', ['{0} Hearts', '{0} 颗爱心', 'ハート {0}こ']],
     ['공격력 +{}', ['Power +{0}', '攻击力 +{0}', '攻撃力 +{0}']],
     ['쿨타임 -{}%', ['Cooldown -{0}%', '冷却 -{0}%', '待ち時間 -{0}%']],
