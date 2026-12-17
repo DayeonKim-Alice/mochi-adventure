@@ -48,6 +48,9 @@ window.W3 = (function () {
   const EX = { depth: 0.16, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 3, curveSegments: 10 };
   G.star = new T.ExtrudeGeometry(shapeStar(0.4, 0.18), EX); G.star.center();
   G.heart = new T.ExtrudeGeometry(shapeHeart(), EX); G.heart.center();
+  // 번개 모양 (아래 끝이 땅에 닿아요: 높이 0~1, 가로 -0.5~0.5)
+  function shapeBolt() { const s = new T.Shape(), p = [[0.12, 1], [-0.42, 0.46], [-0.04, 0.46], [-0.24, 0], [0.42, 0.58], [0.04, 0.58], [0.36, 1]]; s.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) s.lineTo(p[i][0], p[i][1]); s.closePath(); return s; }
+  G.bolt = new T.ExtrudeGeometry(shapeBolt(), { depth: 0.12, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.02, bevelSegments: 2 }); G.bolt.translate(0, 0, -0.06);
 
   function put(g, geo, mat, x, y, z, sx, sy, sz, cast) {
     const m = new T.Mesh(geo, typeof mat === 'string' ? M(mat) : mat);
@@ -552,7 +555,7 @@ window.W3 = (function () {
             if (b.pot) { cyl(m, '#d98a6a', 0, -0.3, 0, 0.35, 0.5); sph(m, '#8fd18f', 0, 0.3, 0, 0.3); }
             else { put(m, G.dode, M('#8a7f9a', { flatShading: true, emissive: '#ff6a3a', emissiveIntensity: 0.6 }), 0, 0, 0, 0.9, 0.9, 0.9, true); const tr = put(m, G.cone, M('#ffb36b', { transparent: true, opacity: 0.5, emissive: '#ff7a3a', emissiveIntensity: 1.2, depthWrite: false }), 0, 0.3, 0, 0.7, 1.6, 0.7, false); tr.rotation.z = 0.5; }
           } else {
-            o.userData.obj = put(o, G.cyl, M('#fff6a8', { emissive: '#fff6a8', emissiveIntensity: 2.5, transparent: true, opacity: 0.9 }), 0, 0, 0, 0.35, 14, 0.35, false);
+            o.userData.obj = put(o, G.bolt, M('#fff6a8', { emissive: '#fff6a8', emissiveIntensity: 2.5, transparent: true, opacity: 0.9 }), 0.25, 0, 0, 3, 7, 2, false);
           }
         } else {
           const big = b.k === 'split' ? 1.25 : 1, c2 = b.k === 'homing' ? '#ff7ad1' : b.k === 'roll' ? '#a48f7a' : b.k === 'split' ? '#ffffff' : col;
@@ -574,7 +577,7 @@ window.W3 = (function () {
         const fl = 0.6 + 0.4 * Math.sin(R.t * 24);
         o.userData.mark.scale.set(1.4 + fl * 0.2, 1.4 + fl * 0.2, 4); o.userData.dot.material.opacity = 0.2 + fl * 0.25;
         if (b.k === 'drop') { o.userData.obj.visible = b.warn <= 0; o.userData.obj.position.y = Y3(b.y); o.userData.obj.rotation.z = b.rot; }
-        else { o.userData.obj.visible = b.warn <= 0; o.userData.obj.position.y = 0; o.userData.mark.visible = b.warn > 0; }
+        else { o.userData.obj.visible = b.warn <= 0; o.userData.obj.position.y = 1.05; o.userData.mark.visible = true; }   // 번개는 땅에서 떠 있고, 링은 계속 보여서 그 사이로 기어가요
       } else { o.position.set(X3(b.x), Y3(b.y), 0); o.rotation.z = b.rot || 0; }
     }
     for (const [b, o] of bshotObjs) if (!seenB.has(b)) { scene.remove(o); bshotObjs.delete(b); }

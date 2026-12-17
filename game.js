@@ -1144,7 +1144,7 @@ function spawnBolt(R) {
   const warn = 0.85, x = R.cam + PX + R.speed * R.spMul * warn + (Math.random() - 0.5) * 50;
   if (!clearSpot(R, x, 120)) return false;
   R.bshots.push({ k: 'bolt', x, y: GROUND, r: 0, vx: 0, warn, act: 0.22, rot: 0 });
-  tipOnce(R, 'bolt', '번개 표시가 다가오면, 닿기 직전에 점프!');
+  tipOnce(R, 'bolt', '번개는 공중에 떠 있어요! ↓ 슬라이드로 번개 밑을 기어서 지나가요!');
   return true;
 }
 /* ---------- 보스 공격: 보스마다 고유 패턴 + 2페이즈 + 최후의 발악 ---------- */
@@ -1455,7 +1455,8 @@ function updatePlay(dt) {
       if (b.warn > 0) { b.warn -= dt; continue; }
       if (!b.hit) { b.hit = true; R.shake = Math.max(R.shake, 0.25); SFX.hit(); puff(b.x - R.cam, GROUND - 10, '#fff6a8', 12, 260); }
       b.act -= dt; if (b.act <= 0) { b.dead = true; continue; }
-      if (Math.abs(b.x - wx) < 30 && pb.y1 > GROUND - 34 && P.shield <= 0 && P.dash <= 0) hurt();
+      // 번개는 땅에서 40px 위에 떠 있어요 → 슬라이드(키 32px)로 링과 번개 사이를 기어서 지나가요
+      if (Math.abs(b.x - wx) < 30 && pb.y0 < GROUND - 40 && P.shield <= 0 && P.dash <= 0) hurt();
       continue;
     }
     if (b.k === 'drop') {
@@ -1587,7 +1588,7 @@ const HELP = [
     ['?', '#ffe066', '랜덤 코스', '도전할 때마다 코스 배치가 새로 바뀌어요. 외워서 깰 수 없어요!'],
     ['풍', '#9fd3ff', '돌풍', '달리는 속도가 빨라졌다 느려졌다 해요. 점프 타이밍 주의!'],
     ['운', '#c9b8a0', '운석우 · 화분 낙하', '바닥의 빨간 표시에 뭔가 떨어져 가시가 돼요. 점프로 넘어가요.'],
-    ['번', '#f0d860', '번개', '다가오는 번개 표시에 닿기 직전 점프! 땅에만 내리쳐요.'],
+    ['번', '#f0d860', '번개', '번개는 링 위 공중에 떠요. 슬라이드로 링과 번개 사이를 기어가요!'],
     ['쾌', '#ff9ec4', '쾌속', '평소보다 12% 빨라요.'],
     ['적', '#9cdc5a', '적 대행진', '적이 두 배로 나와요.'],
     ['중', '#c9b8ff', '저중력 (3-1)', '점프가 높고 오래 떠 있어요. 착지 위치를 잘 봐요.'],
